@@ -112,3 +112,12 @@ flutter run                * for a connected Android device/emulator
 This project was built for educational purposes as part of a personal learning project.
 
 
+
+## Payment service configuration
+
+The payment service reads its Razorpay test keys from environment variables, so no key is stored in the repository:
+
+```
+RAZORPAY_KEY_ID=<your test key id>
+RAZORPAY_KEY_SECRET=<your test key secret>
+```
