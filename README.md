@@ -99,8 +99,7 @@ flutter run                * for a connected Android device/emulator
 
 - The payment service reads its Razorpay keys from `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET`
   rather than from a committed file, so the secret never reaches this repository.
-- Razorpay test keys are used throughout, so no real payment is processed. An earlier test key
-  was committed by mistake and has since been regenerated and deactivated.
+- Razorpay test keys are used throughout, so no real payment is processed.
 - The other `application.properties` files hold only local addresses (MongoDB on localhost and
   the Eureka registry), so they are committed to keep the project runnable after a clone.
 - Passwords are hashed before they are stored, and protected endpoints require a JWT.
