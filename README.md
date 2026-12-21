@@ -20,7 +20,7 @@ The backend follows a **microservices architecture** with service discovery and 
 | Backend | Java, Spring Boot |
 | Service Discovery | Netflix Eureka |
 | API Gateway | Spring Cloud Gateway |
-| Database | MongoDB (MongoDB Atlas) |
+| Database | MongoDB — one database per service (users, products, cart, wishlist, orders, payments) |
 | Authentication | JWT (JSON Web Tokens) |
 | Payments | Razorpay (Test Mode) |
 | State Management | Provider (Flutter) |
@@ -29,34 +29,28 @@ The backend follows a **microservices architecture** with service discovery and 
 
 ## Project Structure
 
-```
-ecommerce/
-├── eureka-server/         
-├── api-gateway/          
-├── user-service/          
-├── product-service/       
-├── cart-service/          
-├── order-service/         
-├── payment-service/       
-├── wishlist-service/      
-└── ecommerce_app/         
+```text
+Ecommerce/
+├── eureka-server/          service registry, every service registers here
+├── api-gateway/            single entry point, routes /api/** to the right service
+├── user-service/           signup, login, JWT issuing
+├── product-service/        product catalogue and categories
+├── cart-service/           cart items per user
+├── wishlist-service/       saved products per user
+├── order-service/          order placement and status updates
+├── payment-service/        Razorpay order creation and signature verification
+│
+├── lib/                    Flutter app (models, screens, services)
+├── android/  ios/  web/    Flutter platform targets
+└── pubspec.yaml            Flutter dependencies
 ```
 
-### Flutter app layout
+### How a request flows
 
-```
-ecommerce_app/
-├── lib/
-│   ├── main.dart              
-│   ├── models/              
-│   ├── screens/                
-│   └── services/
-│       ├── api_service.dart    
-│       └── razorpay_web/      
-├── android/                    
-├── ios/                        
-├── web/                       
-└── pubspec.yaml
+```text
+Flutter app  ->  api-gateway (8080)  ->  service (8021-8086)  ->  MongoDB
+                      |
+                      +-- looks up service addresses in eureka-server (8761)
 ```
 
 ## Getting Started
@@ -65,7 +59,7 @@ ecommerce_app/
 - Java 17+
 - Maven
 - Flutter SDK
-- MongoDB (local or Atlas connection string)
+- MongoDB running on `localhost:27017`
 - A free [Razorpay](https://razorpay.com) test account (for payment testing)
 
 ### Backend Setup
@@ -76,12 +70,14 @@ ecommerce_app/
    cd Ecommerce
    ```
 
-2. For each backend service, copy the config template and fill in your own values:
+2. The services read MongoDB and Eureka from `application.properties`, which point at
+   `localhost` by default. The payment service reads its Razorpay test keys from the
+   environment, so no key is stored in this repository:
+
    ```
-   cp payment-service/src/main/resources/application.properties.example \
-      payment-service/src/main/resources/application.properties
+   RAZORPAY_KEY_ID=<your test key id>
+   RAZORPAY_KEY_SECRET=<your test key secret>
    ```
-   Repeat for any other service with a `.example` config file. Add your MongoDB connection string, JWT secret, and Razorpay test keys.
 
 3. Start services in this order (each in its own terminal):
    ```
@@ -92,7 +88,7 @@ ecommerce_app/
 ### Frontend Setup
 
 ```
-cd ecommerce_app
+# the Flutter app lives at the repository root
 flutter pub get
 flutter run -d chrome      * for web
 flutter run                * for a connected Android device/emulator
@@ -101,23 +97,16 @@ flutter run                * for a connected Android device/emulator
 
 ## Security
 
-- `application.properties` files (containing database credentials, JWT secrets, and Razorpay keys) are excluded from version control via `.gitignore`.
-- `.example` template files are committed instead, documenting required configuration without exposing real values.
-- Razorpay test keys are used throughout — no real payments are processed.
+- The payment service reads its Razorpay keys from `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET`
+  rather than from a committed file, so the secret never reaches this repository.
+- Razorpay test keys are used throughout, so no real payment is processed. An earlier test key
+  was committed by mistake and has since been regenerated and deactivated.
+- The other `application.properties` files hold only local addresses (MongoDB on localhost and
+  the Eureka registry), so they are committed to keep the project runnable after a clone.
+- Passwords are hashed before they are stored, and protected endpoints require a JWT.
 
 ---
 
 ## License
 
 This project was built for educational purposes as part of a personal learning project.
-
-
-
-## Payment service configuration
-
-The payment service reads its Razorpay test keys from environment variables, so no key is stored in the repository:
-
-```
-RAZORPAY_KEY_ID=<your test key id>
-RAZORPAY_KEY_SECRET=<your test key secret>
-```
